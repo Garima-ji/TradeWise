@@ -1,0 +1,20 @@
+version: 2
+
+seeds:
+  - name: brand_map
+    description: >
+      Editable brand rules. A UPC gets the brand of the longest `pattern` that its cleaned description
+      starts with (at a word boundary), within the same category. Unmatched UPCs stay unbranded and flagged.
+    columns:
+      - name: pattern
+        data_tests: [unique, not_null]
+
+  - name: ppg_competitor_groups
+    description: >
+      Editable mapping of non-focal beer PPGs to competitor groups, by brand_family and pack_class
+      ('small' = pack_count < 12, 'multipack' = pack_count >= 12, 'any'). A (family, pack_class) row wins over
+      (family, 'any'). Non-alcoholic PPGs are detected from the descriptions (model int_competitor_ppg).
+      Unmatched PPGs go to 'Other beer | unassigned'. Groups are cross-price/promo regressors only.
+    columns:
+      - name: competitor_group
+        data_tests: [not_null]

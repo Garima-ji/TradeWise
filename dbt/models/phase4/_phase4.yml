@@ -1,0 +1,120 @@
+version: 2
+
+models:
+  - name: int_competitor_ppg
+    columns:
+      - name: ppg_id
+        data_tests: [unique, not_null]
+      - name: competitor_group
+        description: Must be one of the groups mapped to columns in var competitor_groups.
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: "{{ var('competitor_groups').keys() | list }}"
+
+  - name: int_ppg_price_week
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+      - expression_true:
+          name: ppg_price_index_non_positive
+          arguments:
+            expression: "log_price_index <= 1e-9"
+            condition: "log_price_index is not null"
+
+  - name: int_hausman_iv
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+
+  - name: int_ppg_lag_features
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+      - expression_true:
+          name: cost_lag_is_exactly_4_weeks_back
+          arguments:
+            expression: "cost_lag_source_week = week_id - 4"
+            condition: "cost_lag_source_week is not null"
+      - expression_true:
+          name: lead_is_exactly_next_week
+          arguments:
+            expression: "lead_source_week = week_id + 1"
+            condition: "lead_source_week is not null"
+
+  - name: int_focal_rivals
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [ppg_id, rival_rank]
+      - expression_true:
+          name: rivals_at_most_3
+          arguments:
+            expression: "rival_rank between 1 and 3"
+
+  - name: int_group_price_week
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, week_id, competitor_group]
+
+unit_tests:
+  - name: hausman_excludes_own_zone_and_own_store
+    model: int_hausman_iv
+    given:
+      - input: ref('int_ppg_price_week')
+        rows:
+          - {store: 1, ppg_id: A, week_id: 7, log_regular_price: 10.0, log_avg_price: 1.0}
+          - {store: 2, ppg_id: A, week_id: 7, log_regular_price: 20.0, log_avg_price: 2.0}
+          - {store: 3, ppg_id: A, week_id: 7, log_regular_price: 30.0, log_avg_price: 3.0}
+          - {store: 4, ppg_id: A, week_id: 7, log_regular_price: 40.0, log_avg_price: 4.0}
+          - {store: 5, ppg_id: A, week_id: 7, log_regular_price: 90.0, log_avg_price: 9.0}
+          - {store: 1, ppg_id: Z, week_id: 7, log_regular_price: 99.0, log_avg_price: 99.0}
+      - input: ref('ppg_modelling_set')
+        rows:
+          - {ppg_id: A}
+      - input: ref('dim_store')
+        rows:
+          - {store: 1, zone: 1}
+          - {store: 2, zone: 1}
+          - {store: 3, zone: 2}
+          - {store: 4, zone: 2}
+          - {store: 5, zone: null}
+    expect:
+      # store 5 has no zone: excluded from other-zone means, its own other-zone value is null.
+      # PPG Z is not in the modelling set: ignored.
+      rows:
+        - {store: 1, hz_log_avg_price_other_zone: 3.5, hz_log_regular_price_other_zone: 35.0, hz_log_avg_price_other_store: 4.5, hz_log_regular_price_other_store: 45.0}
+        - {store: 2, hz_log_avg_price_other_zone: 3.5, hz_log_regular_price_other_zone: 35.0, hz_log_avg_price_other_store: 4.25, hz_log_regular_price_other_store: 42.5}
+        - {store: 3, hz_log_avg_price_other_zone: 1.5, hz_log_regular_price_other_zone: 15.0, hz_log_avg_price_other_store: 4.0, hz_log_regular_price_other_store: 40.0}
+        - {store: 4, hz_log_avg_price_other_zone: 1.5, hz_log_regular_price_other_zone: 15.0, hz_log_avg_price_other_store: 3.75, hz_log_regular_price_other_store: 37.5}
+        - {store: 5, hz_log_avg_price_other_zone: null, hz_log_regular_price_other_zone: null, hz_log_avg_price_other_store: 2.5, hz_log_regular_price_other_store: 25.0}
+
+  - name: lags_and_leads_never_cross_gaps
+    model: int_ppg_lag_features
+    given:
+      - input: ref('int_ppg_price_week')
+        rows:
+          - {store: 1, ppg_id: A, week_id: 1, log_unit_cost: 1.0, log_price_index: -1.0}
+          - {store: 1, ppg_id: A, week_id: 2, log_unit_cost: 2.0, log_price_index: -2.0}
+          - {store: 1, ppg_id: A, week_id: 3, log_unit_cost: 3.0, log_price_index: -3.0}
+          - {store: 1, ppg_id: A, week_id: 5, log_unit_cost: 5.0, log_price_index: -5.0}
+          - {store: 1, ppg_id: A, week_id: 6, log_unit_cost: 6.0, log_price_index: -6.0}
+          - {store: 2, ppg_id: A, week_id: 2, log_unit_cost: 9.0, log_price_index: -9.0}
+      - input: ref('ppg_modelling_set')
+        rows:
+          - {ppg_id: A}
+    expect:
+      # week 4 is unobserved for store 1: week 3 has no lead, week 5's lag-4 is week 1 (observed).
+      # store 2's week 2 must never feed store 1.
+      rows:
+        - {store: 1, week_id: 1, log_unit_cost_lag4: null, log_price_index_lead1: -2.0}
+        - {store: 1, week_id: 2, log_unit_cost_lag4: null, log_price_index_lead1: -3.0}
+        - {store: 1, week_id: 3, log_unit_cost_lag4: null, log_price_index_lead1: null}
+        - {store: 1, week_id: 5, log_unit_cost_lag4: 1.0,  log_price_index_lead1: -6.0}
+        - {store: 1, week_id: 6, log_unit_cost_lag4: 2.0,  log_price_index_lead1: null}
+        - {store: 2, week_id: 2, log_unit_cost_lag4: null, log_price_index_lead1: null}

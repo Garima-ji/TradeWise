@@ -1,0 +1,59 @@
+ppg_id,model,violation,term,value,significant
+Beck's | 6x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.1265721341906524,True
+Budweiser Light | 24x12oz,M3(c) [preferred],own elasticity not negative,log_regular_price,0.12958346228094092,False
+Budweiser Light | 24x12oz,M3(c) [preferred],same-family cross elasticity not positive,xp_same_family_log_price,-0.4148736913249391,False
+Budweiser Light | 24x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.22012933534953572,True
+Budweiser | 12x12oz,M2,|promo| <= |base|,log_price_index vs log_regular_price,0.8487182879552408,
+Budweiser | 12x12oz,M3(c) [preferred],|promo| <= |base|,log_price_index vs log_regular_price,1.8047698972862816,
+Budweiser | 12x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_imports_log_price_index,-0.3296277010454045,True
+Budweiser | 24x12oz,M3(a) [preferred],same-family cross elasticity not positive,xp_same_family_log_price,-0.6548709461121235,True
+Budweiser | 24x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_miller_small_log_price_index,-0.2991369647384211,True
+Budweiser | 24x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.3034683177624515,True
+Corona | 6x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.12493373788612058,True
+Heineken | 12x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.41189217696230646,True
+Heineken | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.26071958167428,True
+Michelob Golden Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_domestic_small_log_price_index,-0.7694094750787724,True
+Michelob Golden Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.2004470586526516,True
+Miller Genuine Draft | 12x12oz,M3(a) [preferred],|promo| <= |base|,log_price_index vs log_regular_price,0.551017553408987,
+Miller Genuine Draft | 12x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.1588306065992802,True
+Miller Genuine Draft | 12x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.19317078368534427,True
+Miller Genuine Draft | 12x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.28206915858074594,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.3954982174328693,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_2_log_price,-0.2438483011199908,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.43714708922368833,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_miller_small_log_price_index,-0.1556604236264676,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_imports_log_price_index,-0.14113671086006943,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.1291267416998841,True
+Miller Genuine Draft | 24x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.2884555714631389,True
+Miller Genuine Draft | 6x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.10988891585800015,True
+Miller Genuine Draft | 6x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_2_log_price,-0.1257150240624426,True
+Miller High Life | 30x12oz,M2,|promo| <= |base|,log_price_index vs log_regular_price,0.8533502202260448,
+Miller High Life | 30x12oz,M3(a) [preferred],same-family cross elasticity not positive,xp_same_family_log_price,-1.406593425298778,True
+Miller High Life | 30x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_2_log_price,-0.6044937494873693,True
+Miller Lite | 12x12oz,M2,|promo| <= |base|,log_price_index vs log_regular_price,0.07834798443207802,
+Miller Lite | 12x12oz,M3(c) [preferred],|promo| <= |base|,log_price_index vs log_regular_price,1.0906323009466004,
+Miller Lite | 12x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.18235996374215493,True
+Miller Lite | 12x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.22540798574978185,True
+Miller Lite | 24x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.3641706590396791,True
+Miller Lite | 24x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_2_log_price,-0.17177982413257173,True
+Miller Lite | 24x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_3_log_price,-0.31004509432507754,True
+Miller Lite | 24x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_domestic_small_log_price_index,-0.2158587584456784,True
+Miller Lite | 24x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.17476870838360697,True
+Miller Lite | 6x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.18550166854733827,True
+Miller Sharp's | 6x12oz,M3(c) [preferred],same-family cross elasticity not positive,xp_same_family_log_price,-0.42359898395321177,True
+Miller Sharp's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_domestic_multipack_log_price_index,-0.30369568686304227,True
+Miller Sharp's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_value_log_price_index,-0.6232803841036703,True
+Miller Sharp's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.3108724998410295,True
+O'Doul's | 6x12oz,M3(c) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.4422330715405556,True
+O'Doul's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_miller_small_log_price_index,-0.2869588157122993,True
+O'Doul's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_miller_multipack_log_price_index,-0.4685774716824927,True
+O'Doul's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_domestic_multipack_log_price_index,-0.5945484674354401,True
+O'Doul's | 6x12oz,M3(c) [preferred],competitor-group index coefficient significantly negative,cg_craft_log_price_index,-0.27390263728573594,True
+Old Style | 12x12oz,M2,|promo| <= |base|,log_price_index vs log_regular_price,3.0389094647020336,
+Old Style | 12x12oz,M3(a) [preferred],|promo| <= |base|,log_price_index vs log_regular_price,3.731415877022744,
+Old Style | 12x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_imports_log_price_index,-0.2869803017716951,True
+Old Style | 6x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_miller_small_log_price_index,-0.24729108028119892,True
+Old Style | 6x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_imports_log_price_index,-0.20193849803998717,True
+Samuel Adams | 6x12oz,M3(a) [preferred],rival cross elasticity significantly negative,xp_rival_1_log_price,-0.1973657506677821,True
+Samuel Adams | 6x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_value_log_price_index,-0.3921798515628598,True
+Samuel Adams | 6x12oz,M3(a) [preferred],competitor-group index coefficient significantly negative,cg_non_alcoholic_log_price_index,-0.24359416855403976,True

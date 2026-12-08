@@ -1,0 +1,71 @@
+version: 2
+
+models:
+  - name: int_price_promo
+    description: >
+      Regular price (backward-looking: max unflagged unit_price over the prior N observed weeks, raised to
+      the current price if higher), discount depth, and promo classification. Grain store x upc x week,
+      observed (priced) rows, beer and soft drinks.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, upc, week_id]
+      - expression_true:
+          name: int_price_promo_depth_in_0_1
+          arguments:
+            expression: "discount_depth between 0 and 1"
+            condition: "discount_depth is not null"
+      - expression_true:
+          name: int_price_promo_regular_ge_unit_price
+          arguments:
+            expression: "regular_price >= unit_price"
+            condition: "regular_price is not null"
+      - expression_true:
+          name: int_price_promo_is_promo_consistent
+          arguments:
+            expression: "is_promo = (is_flagged_promo or is_price_promo)"
+    columns:
+      - name: promo_type
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['flag_and_price', 'flag_only', 'price_only', 'none']
+
+  - name: int_beer_weeks
+    columns:
+      - name: week_id
+        data_tests: [unique, not_null]
+
+  - name: int_ppg_store_week
+    description: Beer modelling-set PPGs aggregated to store x PPG x week, with competitor, traffic and calendar features.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+      - expression_true:
+          name: int_ppg_store_week_positive_volume
+          arguments:
+            expression: "eq_volume > 0 and revenue > 0"
+
+unit_tests:
+  - name: regular_price_and_promo_rules
+    description: Trailing max ignores flagged weeks; price rises reset the regular price; no future data.
+    model: int_price_promo
+    given:
+      - input: ref('fact_sales_weekly')
+        rows:
+          - {store: 1, upc: 9, week_id: 1, category: beer, units: 5, unit_price: 10.0, revenue: 50.0, gross_margin_pct: 20.0, sale_code: null, is_flagged_promo: false, is_priced: true}
+          - {store: 1, upc: 9, week_id: 2, category: beer, units: 5, unit_price: 10.0, revenue: 50.0, gross_margin_pct: 20.0, sale_code: null, is_flagged_promo: false, is_priced: true}
+          - {store: 1, upc: 9, week_id: 3, category: beer, units: 9, unit_price: 7.5,  revenue: 67.5, gross_margin_pct: 5.0,  sale_code: B,    is_flagged_promo: true,  is_priced: true}
+          - {store: 1, upc: 9, week_id: 4, category: beer, units: 5, unit_price: 10.0, revenue: 50.0, gross_margin_pct: 20.0, sale_code: null, is_flagged_promo: false, is_priced: true}
+          - {store: 1, upc: 9, week_id: 5, category: beer, units: 9, unit_price: 5.0,  revenue: 45.0, gross_margin_pct: 2.0,  sale_code: null, is_flagged_promo: false, is_priced: true}
+          - {store: 1, upc: 9, week_id: 6, category: beer, units: 4, unit_price: 12.0, revenue: 48.0, gross_margin_pct: 25.0, sale_code: null, is_flagged_promo: false, is_priced: true}
+          - {store: 1, upc: 9, week_id: 7, category: beer, units: 0, unit_price: null, revenue: 0.0,  gross_margin_pct: 0.0,  sale_code: null, is_flagged_promo: false, is_priced: false}
+    expect:
+      rows:
+        - {week_id: 1, regular_price: null, discount_depth: null, promo_type: none,           is_promo: false}
+        - {week_id: 2, regular_price: 10.0, discount_depth: 0.0,  promo_type: none,           is_promo: false}
+        - {week_id: 3, regular_price: 10.0, discount_depth: 0.25, promo_type: flag_and_price, is_promo: true}
+        - {week_id: 4, regular_price: 10.0, discount_depth: 0.0,  promo_type: none,           is_promo: false}
+        - {week_id: 5, regular_price: 10.0, discount_depth: 0.5,  promo_type: price_only,     is_promo: true}
+        - {week_id: 6, regular_price: 12.0, discount_depth: 0.0,  promo_type: none,           is_promo: false}

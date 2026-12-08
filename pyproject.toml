@@ -1,0 +1,45 @@
+[project]
+name = "tradewise"
+version = "0.1.0"
+description = "Trade-promotion analytics (RGM) on the Dominick's Finer Foods scanner data (Kilts Center, Chicago Booth)."
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "duckdb==2.0.1",
+    "pandas==3.1.2",
+    "pyarrow==26.0.1",
+    "dbt-core==1.12.8",
+    "dbt-duckdb==1.11.1",
+    "pdfplumber==0.11.11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0"]
+# Phase 3: charts and the EDA notebook (scripts/build_eda_notebook.py)
+eda = [
+    "matplotlib==3.11.2",
+    "nbformat==5.11.1",
+    "nbclient==0.11.0",
+    "nbconvert==7.17.2",
+    "ipykernel==7.4.0",
+]
+# Phase 4: elasticities. Own 2SLS engine (src/tradewise/elasticity/engine.py) uses numpy/scipy;
+# pyfixest is the reference implementation in tests and supplies the MOP effective F (one endogenous);
+# linearmodels is the documented fallback; statsmodels for general utilities.
+model = [
+    "numpy==2.5.5",
+    "scipy==1.18.1",
+    "pyfixest==0.70.1",
+    "linearmodels==7.1",
+    "statsmodels==0.15.0",
+]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]

@@ -1,0 +1,29 @@
+version: 2
+
+models:
+  - name: stg_movement
+    description: wber/wsdr Parquet, renamed and typed. All rows (ok 0/1, price 0) kept. Dev target samples stores.
+  - name: stg_upc
+    description: upcber/upcsdr Parquet, renamed and typed. `case` renamed case_pack (reserved word).
+    columns:
+      - name: upc
+        data_tests: [unique, not_null]
+  - name: stg_demographics
+    description: demo.dta, store key + zone + the 39 variables documented in the manual (pp. 7-8).
+    columns:
+      - name: store
+        data_tests: [unique, not_null]
+  - name: stg_customer_count_daily
+    description: ccount.dta, daily, renamed and typed; date parsed from YYMMDD (null if unparseable).
+  - name: stg_weeks
+    description: data/reference/weeks.csv (manual pp. 21-28).
+  - name: stg_sale_codes
+    description: data/reference/sale_codes.csv (manual p. 10).
+    columns:
+      - name: sale_code
+        data_tests: [unique, not_null]
+  - name: stg_stores_manual
+    description: data/reference/stores.csv (manual pp. 14-19).
+    columns:
+      - name: store
+        data_tests: [unique, not_null]

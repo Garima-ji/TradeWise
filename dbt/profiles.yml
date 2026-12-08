@@ -1,0 +1,13 @@
+tradewise:
+  target: dev
+  outputs:
+    # dev: 5% store sample (see macro store_sample), own database file.
+    dev:
+      type: duckdb
+      path: ../data/processed/warehouse/tradewise_dev.duckdb
+      threads: 4
+    # prod: full data.
+    prod:
+      type: duckdb
+      path: ../data/processed/warehouse/tradewise.duckdb
+      threads: 4

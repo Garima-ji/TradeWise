@@ -1,0 +1,60 @@
+name: tradewise
+version: "0.1.0"
+config-version: 2
+profile: tradewise
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+test-paths: ["tests"]
+macro-paths: ["macros"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+vars:
+  # Paths are relative to the dbt/ folder (run dbt from there).
+  processed_dir: "../data/processed"
+  reference_dir: "../data/reference"
+  # Share of stores (by hash) kept in development; target 'prod' always uses 100.
+  store_sample_pct: 5
+  # Phase 3 - promo detection
+  promo_regular_price_window: 8     # prior observed weeks used for the regular price
+  promo_min_discount: 0.05          # discount depth that counts as a price promo
+  # Phase 3 - modelling panel
+  ppg_revenue_target: 0.80          # modelling set: smallest set of beer PPGs reaching this revenue share
+  ppg_max_count: 25                 # ... capped at this many PPGs
+  panel_min_coverage: 0.80          # keep store x PPG series observed in >= this share of their active span
+  beer_missing_weeks: [219, 262, 263, 264, 265, 284, 285]   # no beer data at all (Phase 2 finding)
+  # Phase 4 - competitor groups (names must match seeds/ppg_competitor_groups.csv + the two data-rule groups)
+  competitor_groups:
+    "Other Miller | small": cg_miller_small
+    "Other Miller | multipack": cg_miller_multipack
+    "Other major domestic | small": cg_domestic_small
+    "Other major domestic | multipack": cg_domestic_multipack
+    "Other domestic value": cg_value
+    "Other imports": cg_imports
+    "Other craft/specialty": cg_craft
+    "Other non-alcoholic": cg_non_alcoholic
+    "Other beer | unassigned": cg_unassigned
+
+models:
+  tradewise:
+    staging:
+      # Ephemeral: staging compiles into the marts, so the warehouse holds only self-contained
+      # tables (views would embed the relative Parquet paths and break outside dbt/).
+      +materialized: ephemeral
+    intermediate:
+      +materialized: table
+    phase4:
+      +materialized: table
+    marts:
+      +materialized: table
+
+seeds:
+  tradewise:
+    brand_map:
+      +column_types:
+        category: varchar
+        pattern: varchar
+        brand_family: varchar
+        brand: varchar
+        note: varchar

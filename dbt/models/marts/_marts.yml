@@ -1,0 +1,238 @@
+version: 2
+
+models:
+  - name: dim_date
+    description: One row per Dominick's week (manual pp. 21-28). Calendar attributes from start_date.
+    columns:
+      - name: week_id
+        data_tests: [unique, not_null]
+      - name: start_date
+        data_tests: [not_null]
+      - name: end_date
+        data_tests: [not_null]
+
+  - name: dim_store
+    description: >
+      One row per store seen in any source. Attributes from the manual store table (pp. 14-19) and the
+      documented demographic variables (pp. 7-8). in_manual / has_demographics flag gaps.
+    columns:
+      - name: store
+        data_tests: [unique, not_null]
+
+  - name: dim_product
+    description: >
+      One row per UPC. Brand from seeds/brand_map.csv (longest word-boundary prefix); size parsed from
+      the size string. Failed parses are flagged (is_brand_parsed, size_parse_status), never guessed.
+    columns:
+      - name: upc
+        data_tests: [unique, not_null]
+      - name: category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['beer', 'soft drinks']
+      - name: size_parse_status
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ['ok', 'unit_missing', 'count_only', 'unparsed', 'missing']
+
+  - name: fact_sales_weekly
+    description: >
+      Grain store x upc x week, ok == 1 only. price == 0 rows kept with is_priced = false (not observed).
+      revenue = shelf_price * units / qty (manual p. 10). gross_margin_pct = profit (manual p. 10).
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, upc, week_id]
+      - expression_true:
+          name: fact_sales_revenue_non_negative
+          arguments:
+            expression: "revenue >= 0"
+      - expression_true:
+          name: fact_sales_unit_price_positive_when_priced
+          arguments:
+            expression: "unit_price > 0"
+            condition: "is_priced"
+      - expression_true:
+          name: fact_sales_margin_between_minus100_and_100
+          arguments:
+            expression: "gross_margin_pct between -100 and 100"
+          config:
+            severity: warn
+    columns:
+      - name: store
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store
+      - name: upc
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_product')
+                field: upc
+      - name: week_id
+        description: Every fact week must exist in dim_date.
+        data_tests:
+          - not_null
+          - relationships:
+              name: fact_sales_week_in_dim_date
+              arguments:
+                to: ref('dim_date')
+                field: week_id
+      - name: revenue
+        data_tests: [not_null]
+      - name: sale_code
+        description: Accepted values = codes in data/reference/sale_codes.csv, or null.
+        data_tests:
+          - relationships:
+              name: fact_sales_sale_code_in_sale_codes
+              arguments:
+                to: ref('stg_sale_codes')
+                field: sale_code
+
+  - name: fact_store_traffic_weekly
+    description: Daily customer counts (ccount) summed to dim_date weeks per store.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, week_id]
+      - expression_true:
+          name: traffic_days_reported_1_to_7
+          arguments:
+            expression: "days_reported between 1 and 7"
+    columns:
+      - name: store
+        data_tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store
+      - name: week_id
+        data_tests:
+          - not_null
+          - relationships:
+              name: traffic_week_in_dim_date
+              arguments:
+                to: ref('dim_date')
+                field: week_id
+
+  - name: ppg_modelling_set
+    description: >
+      Beer PPGs for modelling: smallest revenue-ranked set reaching var ppg_revenue_target of total beer
+      revenue, capped at var ppg_max_count.
+    data_tests:
+      - expression_true:
+          name: ppg_modelling_set_rank_within_cap
+          arguments:
+            expression: "revenue_rank <= {{ var('ppg_max_count') }}"
+    columns:
+      - name: ppg_id
+        data_tests: [unique, not_null]
+
+  - name: panel_ppg_store_week
+    description: >
+      Modelling panel, store x PPG x week (beer modelling set, observed weeks only, no zero-filling).
+      Lag/lead features are null across missing weeks. Series kept if observed in >= var panel_min_coverage
+      of the beer weeks in their active span.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+      - expression_true:
+          name: panel_no_rows_in_missing_beer_weeks
+          arguments:
+            expression: "week_id not in ({{ var('beer_missing_weeks') | join(', ') }})"
+      - expression_true:
+          name: panel_coverage_rule_holds
+          arguments:
+            expression: "series_coverage >= {{ var('panel_min_coverage') }}"
+      - expression_true:
+          name: panel_discount_depth_in_0_1
+          arguments:
+            expression: "discount_depth between 0 and 1"
+            condition: "discount_depth is not null"
+      - expression_true:
+          name: panel_weeks_since_last_promo_positive
+          arguments:
+            expression: "weeks_since_last_promo >= 1"
+            condition: "weeks_since_last_promo is not null"
+    columns:
+      - name: ppg_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('ppg_modelling_set')
+                field: ppg_id
+      - name: store
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_store')
+                field: store
+      - name: week_id
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_date')
+                field: week_id
+
+  - name: panel_ppg_store_week_v2
+    description: >
+      Phase 4 panel (focal PPGs): log volume and prices, implied cost and its exact 4-week lag, Hausman
+      instruments (other zones / other stores, same PPG-week), cross-price regressors, controls.
+      log_price_index_lead1 is FUTURE data, for the placebo test only.
+    data_tests:
+      - unique_combination:
+          arguments:
+            columns: [store, ppg_id, week_id]
+      - expression_true:
+          name: v2_no_future_data_in_cost_lag
+          arguments:
+            expression: "cost_lag_source_week = week_id - 4"
+            condition: "log_unit_cost_lag4 is not null"
+      - expression_true:
+          name: v2_price_index_non_positive
+          arguments:
+            expression: "log_price_index <= 1e-9"
+            condition: "log_price_index is not null"
+      - expression_true:
+          name: v2_no_rows_in_missing_beer_weeks
+          arguments:
+            expression: "week_id not in ({{ var('beer_missing_weeks') | join(', ') }})"
+
+unit_tests:
+  - name: panel_lags_do_not_cross_gaps
+    description: Week 13 is unobserved; features adjacent to it must be null, and weeks_since_last_promo restarts.
+    model: panel_ppg_store_week
+    given:
+      - input: ref('int_ppg_store_week')
+        rows:
+          - {store: 1, ppg_id: A, week_id: 10, is_promo: true}
+          - {store: 1, ppg_id: A, week_id: 11, is_promo: false}
+          - {store: 1, ppg_id: A, week_id: 12, is_promo: true}
+          - {store: 1, ppg_id: A, week_id: 14, is_promo: false}
+          - {store: 1, ppg_id: A, week_id: 15, is_promo: false}
+          - {store: 2, ppg_id: A, week_id: 10, is_promo: false}
+          - {store: 2, ppg_id: A, week_id: 15, is_promo: false}
+      - input: ref('int_beer_weeks')
+        rows:
+          - {week_id: 10}
+          - {week_id: 11}
+          - {week_id: 12}
+          - {week_id: 13}
+          - {week_id: 14}
+          - {week_id: 15}
+    expect:
+      # store 2 has 2 of 6 weeks (33% < 80%) and is dropped by the coverage rule.
+      rows:
+        - {store: 1, week_id: 10, promo_last_week: null,  promo_next_week: false, weeks_since_last_promo: null}
+        - {store: 1, week_id: 11, promo_last_week: true,  promo_next_week: true,  weeks_since_last_promo: 1}
+        - {store: 1, week_id: 12, promo_last_week: false, promo_next_week: null,  weeks_since_last_promo: 2}
+        - {store: 1, week_id: 14, promo_last_week: null,  promo_next_week: false, weeks_since_last_promo: null}
+        - {store: 1, week_id: 15, promo_last_week: false, promo_next_week: null,  weeks_since_last_promo: null}

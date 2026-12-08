@@ -1,0 +1,31 @@
+# Python / tooling
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ipynb_checkpoints/
+.env
+.env.*
+.claude/settings.local.json
+
+# Data: never commit. Dominick's data is Kilts Center property, academic use only.
+# Everything under data/ (raw files, reference tables extracted from the manual, Parquet, DuckDB warehouse)
+# is rebuilt by scripts/download_data.py, scripts/extract_reference.py, tradewise.ingest and dbt.
+data/
+*.duckdb
+*.duckdb.wal
+*.parquet
+*.dta
+*.zip
+
+# Kilts Center manual: download it from the Kilts site, don't redistribute it
+docs/*.pdf
+
+# dbt
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+logs/
+
+# dbt per-machine anonymous id
+dbt/.user.yml
