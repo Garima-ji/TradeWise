@@ -61,6 +61,10 @@ def migrate(warehouse, schema, cohort, tmp_path, **kw):
     return run_cohort(cohort, warehouse, PG_URL, schema, out_root=tmp_path / "runs", **kw)
 
 
+def check_table(outcome, table: str) -> list[dict]:
+    return next(t for t in outcome.report["tables"] if t["table"] == table)["checks"]
+
+
 def check(outcome, table: str, name: str) -> dict:
     t = next(t for t in outcome.report["tables"] if t["table"] == table)
     return next(c for c in t["checks"] if c["name"] == name)
@@ -152,6 +156,23 @@ def test_csv_edge_cases_survive_the_copy(warehouse, schema, tmp_path):
 
 
 @pg
+def test_float32_columns_arrive_bit_for_bit(warehouse, schema, tmp_path):
+    """DuckDB FLOAT -> PostgreSQL real keeps every stored value exactly, and validation agrees.
+    Regression: PostgreSQL sends real as short text, so comparing without widening failed (1e-8 off)."""
+    o = migrate(warehouse, schema, "dimensions", tmp_path)
+    assert o.decision == "PROMOTED", o.report.get("reason")
+    statuses = {c["name"]: c["status"] for c in check_table(o, "dim_store")}
+    assert statuses["profile"] == statuses["sample_rows"] == "PASS"
+    con = duckdb.connect(str(warehouse), read_only=True)
+    src = con.execute("select store, income::double, age9::double, incsigma::double from dim_store order by store").fetchall()
+    con.close()
+    tgt = pg_rows(schema, "select store, income::float8, age9::float8, incsigma::float8 from {s}.dim_store order by store")
+    assert pg_rows(schema, "select pg_typeof(age9)::text from {s}.dim_store limit 1")[0][0] == "real"
+    same = lambda a, b: a == b or (a != a and b != b)  # noqa: E731  (NaN == NaN)
+    assert all(same(a, b) for rs, rt in zip(src, tgt, strict=True) for a, b in zip(rs, rt, strict=True))
+
+
+@pg
 def test_missing_dependency_blocks_the_run(warehouse, schema, tmp_path):
     o = migrate(warehouse, schema, "facts", tmp_path)
     assert (o.decision, o.exit_code) == ("BLOCKED", EXIT_BLOCKED)
@@ -188,6 +209,9 @@ DEFECTS = {
     "orphan_key": ("facts", "update {s}.fact_sales_weekly__incoming set store = 999 where ctid = "
                             "(select min(ctid) from {s}.fact_sales_weekly__incoming)",
                    "fact_sales_weekly", {"data_tests", "fingerprint"}),
+    # incsigma is a 32-bit FLOAT around 2.4e6 (spacing 0.25): +1 is a real, representable change
+    "float32_changed": ("dimensions", "update {s}.dim_store__incoming set incsigma = incsigma + 1 where store = 2",
+                        "dim_store", {"profile", "sample_rows"}),
     "type_changed": ("dimensions", "alter table {s}.dim_date__incoming alter column week_of_year type text",
                      "dim_date", {"schema"}),
 }

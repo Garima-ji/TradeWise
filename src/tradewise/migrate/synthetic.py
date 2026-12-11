@@ -3,7 +3,7 @@ without the (non-redistributable) Dominick's data.
 
 Values are random but satisfy every error-severity data test in _marts.yml. On purpose it contains the
 cases a CSV-based bulk load gets wrong: NULL vs empty string, commas, double quotes, newlines and
-non-ASCII text, NaN and +/-0 doubles, very small and very large doubles, DECIMAL values, NULL booleans.
+non-ASCII text, NaN and +/-0 doubles, 32-bit FLOAT columns (PostgreSQL real), very small and very large doubles, DECIMAL values, NULL booleans.
 A few gross_margin_pct values are outside [-100, 100] so the warn-severity test fails on both sides.
 
   python -m tradewise.migrate.synthetic OUT.duckdb [--stores 90 --upcs 800 --weeks 300]
@@ -58,8 +58,10 @@ def build(path: Path, stores: int = 6, upcs: int = 40, weeks: int = 30, first_we
                case when s % 9 = 0 then null else 14 + s // 20 end as manual_page,
                s % 9 <> 0 as in_manual,
                s % 6 <> 0 as has_demographics,
-               case when s % 6 = 0 then null else 9.5 + u(s, 1) * 2 end as income,
-               case when s % 6 = 0 then null else u(s, 2) * 0.3 end as age9,
+               -- demographics are 32-bit FLOAT in the real warehouse (demo.dta); 7+ significant digits
+               cast(case when s % 6 = 0 then null else 9.5 + u(s, 1) * 2 end as float) as income,
+               cast(case when s % 6 = 0 then null else u(s, 2) * 0.3 + 1e-7 end as float) as age9,
+               case when s % 4 = 0 then 'nan'::float else cast(2393108.79296875 + s * 1234.5678 as float) end as incsigma,
                case when s % 5 = 0 then 'nan'::double else u(s, 3) * 1e-12 end as density_tiny,
                case when s % 3 = 0 then -0.0 else 1e15 + s end as density_huge
         from range(2, {stores + 2}) t(s)""")

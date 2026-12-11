@@ -77,9 +77,19 @@ def _same(a, b) -> bool:
 
 
 # ---- profile SQL --------------------------------------------------------------------------------
+def _as_float8(col: Column, quoted: str, side: str) -> str:
+    """32-bit floats (DuckDB FLOAT / PostgreSQL real) read as 64-bit on both sides. PostgreSQL sends real
+    as shortest text (0.0950895), which read back as a double is ~1e-8 off the stored value, and sums
+    real in 32-bit; DuckDB returns the exact value and sums FLOAT in 64-bit. Widening first compares
+    the stored values exactly and sums both in double precision."""
+    if col.target_type != "real":
+        return quoted
+    return f"{quoted}::double" if side == "source" else f"{quoted}::float8"
+
+
 def _profile_exprs(col: Column, quote, side: str) -> list[tuple[str, str]]:
     """(label, sql expression) pairs; the same labels on both sides."""
-    c = quote(col.name)
+    c = _as_float8(col, quote(col.name), side)
     fam = family(col.target_type)
     out = [("non_null", f"count({c})")]
     if fam == "numeric":
@@ -220,14 +230,16 @@ def _sample_rows(source: Source, target: Target, table: str, tref: str, columns:
     qt = Target.quote
     cols = [c.name for c in columns]
     kidx = [cols.index(k) for k in key]
-    src_rows = source.fetchall(f"select {', '.join(qd(c) for c in cols)} from {qd(table)} "
+    src_sel = ", ".join(_as_float8(c, qd(c.name), "source") for c in columns)
+    tgt_sel = ", ".join(_as_float8(c, qt(c.name), "target") for c in columns)
+    src_rows = source.fetchall(f"select {src_sel} from {qd(table)} "
                                f"using sample reservoir({n} rows) repeatable (42)")
     keys = [tuple(r[i] for i in kidx) for r in src_rows]
     if not keys:
         return Check("sample_rows", "SKIP", "empty sample")
     cond = " or ".join("(" + " and ".join(f"{qt(k)} = %s" for k in key) + ")" for _ in keys)
     params = [v for kv in keys for v in kv]
-    tgt_rows = target.fetchall(f"select {', '.join(qt(c) for c in cols)} from {tref} where {cond}", params)
+    tgt_rows = target.fetchall(f"select {tgt_sel} from {tref} where {cond}", params)
     tmap: dict = {}
     for r in tgt_rows:
         tmap.setdefault(tuple(r[i] for i in kidx), []).append(r)

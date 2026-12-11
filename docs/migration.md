@@ -40,6 +40,10 @@ so a duplicate that got past validation still aborts it.
 | `profile` | per column: non-null count; integer/decimal sum, min, max (exact); double sum (relative tolerance 1e-9), min, max, NaN count; boolean true count; text byte length and min/max (C collation); date min/max | changed, nulled or truncated values |
 | `fingerprint` | sum over rows of md5 of every exact-typed column (integers, decimals, text, booleans, dates), computed by each engine | any change in those columns, order-independent |
 | `sample_rows` | 200 rows drawn by key from the source (repeatable), compared value by value (doubles to 1e-12) | value-level drift, encoding problems |
+
+32-bit FLOAT columns (PostgreSQL `real`; the store demographics in `dim_store`) are widened to 64-bit on both
+sides before profiling and sampling. Without that, PostgreSQL returns `real` as short text (`0.0950895`), ~1e-8
+off the stored value, and sums it in 32-bit, so identical data failed validation.
 | `data_tests` | the 43 dbt data tests on these models in `dbt/models/marts/_marts.yml`, run on both sides | **regressions**: a test that fails on the target but not the source |
 
 Data-test results: `PASS`; `REGRESSION` (blocks sign-off for error-severity tests); `WARN` (warn-severity test
@@ -117,6 +121,7 @@ inject one defect at a time into the loaded tables and assert which check catche
 | one text value changed (`Évanston` -> `Evanston`) | profile, fingerprint, sample_rows |
 | doubles off by 1e-6 relative | profile, sample_rows |
 | orphan foreign key | profile, fingerprint, data_tests (relationships) |
+| a 32-bit FLOAT value changed | profile, sample_rows |
 | column type changed | schema |
 
 Plus: dependency blocking, dry run writes nothing, a failed run leaves the live version untouched,
