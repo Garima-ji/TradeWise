@@ -33,6 +33,9 @@ model = [
     "statsmodels==0.15.0",
 ]
 
+# Warehouse -> PostgreSQL migration (src/tradewise/migrate, docs/migration.md)
+migrate = ["psycopg[binary]==3.3.10"]
+
 [build-system]
 requires = ["setuptools>=68"]
 build-backend = "setuptools.build_meta"
