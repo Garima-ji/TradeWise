@@ -56,10 +56,11 @@ make up 62% of beer revenue; 22 have enough data to model.
 | 3 | EDA, promo detection, margin evidence | [reports/phase3](reports/phase3/README.md) |
 | 4 | Own- and cross-price elasticities: naive vs instrumented (own FE-2SLS engine) | [reports/phase4](reports/phase4/README.md) |
 | 6 | Dynamic model, promo decomposition, ROI, backtest, depth curves | [reports/phase6](reports/phase6/README.md) |
+| 8 | Warehouse migration DuckDB -> PostgreSQL in cohorts, with source-vs-target validation, dbt-test regression, sign-off and rollback; CI | [docs/migration.md](docs/migration.md) |
 
 Executed notebooks are in `notebooks/` with HTML exports in each `reports/phaseN/` folder. Phases 5 (Bayesian
-hierarchical model), 7 (promo-calendar optimiser), 8 (orchestration/CI) and 9 (Power BI scenario planner) are
-planned but not built yet.
+hierarchical model), 7 (promo-calendar optimiser), the rest of 8 (orchestration) and 9 (Power BI scenario
+planner) are planned but not built yet.
 
 ## How to reproduce
 
@@ -96,6 +97,16 @@ cd ..
 ```
 
 `--target dev` in step 3 builds a 5% store sample for quick development.
+
+To move the warehouse into PostgreSQL (cohort by cohort, validated, promoted only on sign-off):
+
+```bat
+.venv\Scripts\python.exe -m pip install -e .[migrate]
+set TRADEWISE_PG_URL=postgresql://user:password@localhost:5432/tradewise
+.venv\Scripts\python.exe -m tradewise.migrate run --cohort all
+```
+
+See [docs/migration.md](docs/migration.md) for the checks, the sign-off report, rollback and the runbook.
 
 ## Limitations: read before using the numbers
 

@@ -76,6 +76,7 @@ cd ..
 .venv\Scripts\python.exe -I scripts\build_phase4_notebook.py       # runs the above in notebooks/04_elasticities.ipynb -> reports/phase4/elasticities.html
 .venv\Scripts\python.exe -m tradewise.decomp.run                  # Phase 6 (200 bootstrap draws) -> data/processed/promo_events|promo_event_scenarios|depth_curves|decomp_coefficients.parquet, reports/phase6/*.csv|png
 .venv\Scripts\python.exe -I scripts\build_phase6_notebook.py       # runs the above in notebooks/06_decomposition.ipynb -> reports/phase6/decomposition.html
+.venv\Scripts\python.exe -m tradewise.migrate run --cohort all            # warehouse -> PostgreSQL (TRADEWISE_PG_URL), docs/migration.md
 ```
 dbt on Windows: set `PYTHONIOENCODING=utf-8` so failing unit-test diffs print instead of crashing the logger.
 

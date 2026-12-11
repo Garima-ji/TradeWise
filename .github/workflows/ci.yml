@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      # Migration tests run against this server; warehouse tests skip (Dominick's data is not redistributable).
+      TRADEWISE_TEST_PG_URL: postgresql://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev,model,migrate]"
+      - name: Tests
+        run: python -m pytest -q -rs
+      - name: Migration smoke run (synthetic warehouse, all cohorts)
+        run: |
+          python -m tradewise.migrate.synthetic /tmp/synthetic.duckdb
+          python -m tradewise.migrate run --cohort all --source /tmp/synthetic.duckdb \
+            --target-url "$TRADEWISE_TEST_PG_URL" --schema ci_smoke --out /tmp/migration
+      - name: Upload sign-off reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: migration-signoff
+          path: /tmp/migration
